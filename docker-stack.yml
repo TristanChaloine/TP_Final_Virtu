@@ -1,43 +1,60 @@
+version: "3.8"
+
 services:
   frontend:
-    image: frontend
+    image: frontend:latest
     ports:
-      - "8081:8081"
-    command: go run cmd/cli/main.go
+      - target: 8081
+        published: 8081
+        protocol: tcp
+        mode: ingress
     networks:
       - net-kv
     deploy:
       replicas: 3
+      restart_policy:
+        condition: on-failure
+      update_config:
+        parallelism: 2
+        delay: 10s
 
   backend:
-    image: backend
+    image: backend:latest
     environment:
-      - REDIS_HOST=redis
-      - REDIS_PORT=6379
-      - TERRAMINO_PORT=8080
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      TERRAMINO_PORT: 8080
     ports:
-      - "8080:8080"
-    command: go run main.go
+      - target: 8080
+        published: 8080
+        protocol: tcp
+        mode: ingress
     networks:
       - net-kv
-    depends_on:
-      - redis
     deploy:
       replicas: 2
+      restart_policy:
+        condition: on-failure
+      update_config:
+        parallelism: 2
+        delay: 10s
 
   redis:
     image: redis:alpine
-    ports:
-      - "6379:6379"
-    networks:
-      - net-kv
     volumes:
       - redis_data:/data
+    networks:
+      - net-kv
     deploy:
       replicas: 1
+      restart_policy:
+        condition: on-failure
+      placement:
+        constraints:
+          - node.role == manager
 
 volumes:
-  redis_data: 
+  redis_data:
 
 networks:
   net-kv:
