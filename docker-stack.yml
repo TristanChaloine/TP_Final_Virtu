@@ -3,6 +3,9 @@ services:
     image: frontend
     ports:
       - "8081:8081"
+    command: go run cmd/cli/main.go
+    networks:
+      - net-kv
     deploy:
       replicas: 3
 
@@ -14,6 +17,9 @@ services:
       - TERRAMINO_PORT=8080
     ports:
       - "8080:8080"
+    command: go run main.go
+    networks:
+      - net-kv
     depends_on:
       - redis
     deploy:
@@ -23,6 +29,8 @@ services:
     image: redis:alpine
     ports:
       - "6379:6379"
+    networks:
+      - net-kv
     volumes:
       - redis_data:/data
     deploy:
@@ -30,3 +38,7 @@ services:
 
 volumes:
   redis_data: 
+
+networks:
+  net-kv:
+    driver: overlay
