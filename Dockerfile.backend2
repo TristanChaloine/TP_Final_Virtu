@@ -1,0 +1,29 @@
+FROM golang:1.22 AS builder
+
+WORKDIR /app
+
+COPY go.mod go.sum ./
+RUN go mod download
+
+COPY . .
+
+# Build server binary
+RUN go build -o terramino .
+
+# Build CLI binary
+RUN go build -o terramino-cli ./cmd/cli
+
+
+FROM alpine:latest AS runner
+
+WORKDIR /app
+
+# Copy binaries from builder
+COPY --from=builder /app/terramino /usr/bin/terramino
+COPY --from=builder /app/terramino-cli /usr/bin/terramino-cli
+
+EXPOSE 8080
+
+ENV RUN_MODE=server
+
+CMD if [ "$RUN_MODE" = "cli" ]; then terramino-cli; else terramino; fi
